@@ -69,7 +69,7 @@ def main():
         name="cognito-m2m",
         providerConfigurationInput={
             "oauthConfiguration": {
-                "allowedGrantTypes": ["client_credentials"],
+                "allowedGrantTypes": ["CLIENT_CREDENTIALS"],
                 "vendorConfigurationInput": {
                     "cognitoConfiguration": {
                         "userPoolId": pool_id,
