@@ -86,6 +86,19 @@ def main():
     state["provider_arn"] = provider["credentialProviderArn"]
     print(f"Broker provider={provider['credentialProviderArn']} status={provider['status']}")
 
+    # Broker は GetOAuthToken の裏で、呼び出し側の権限を使って Secrets Manager の
+    # client secret を読みに戻る（2026-12-02 の実走で確認したプレビューの挙動）。
+    # 許可ロールには、そのシークレットへの GetSecretValue も必要。
+    sm = session.client("secretsmanager")
+    short_id = provider["credentialProviderArn"].rstrip("/").split("/")[-1]
+    secret_arn = None
+    for s in sm.list_secrets(MaxResults=100)["SecretList"]:
+        if s["Name"] == f"credentialbroker!{short_id}":
+            secret_arn = s["ARN"]
+            break
+    state["broker_secret_arn"] = secret_arn
+    print(f"Broker secret={secret_arn}")
+
     # --- IAM ロール: allowed-a / allowed-b (共有の実演) / denied ---
     trust = json.dumps(
         {
@@ -99,17 +112,23 @@ def main():
             ],
         }
     )
-    get_token_policy = json.dumps(
+    policy_statements = [
         {
-            "Version": "2012-10-17",
-            "Statement": [
-                {
-                    "Effect": "Allow",
-                    "Action": "credentialbroker:GetOAuthToken",
-                    "Resource": provider["credentialProviderArn"],
-                }
-            ],
+            "Effect": "Allow",
+            "Action": "credentialbroker:GetOAuthToken",
+            "Resource": provider["credentialProviderArn"],
         }
+    ]
+    if secret_arn:
+        policy_statements.append(
+            {
+                "Effect": "Allow",
+                "Action": "secretsmanager:GetSecretValue",
+                "Resource": secret_arn,
+            }
+        )
+    get_token_policy = json.dumps(
+        {"Version": "2012-10-17", "Statement": policy_statements}
     )
     state["roles"] = {}
     for name, allowed in [("allowed-a", True), ("allowed-b", True), ("denied", False)]:

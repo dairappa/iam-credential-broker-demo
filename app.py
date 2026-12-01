@@ -55,8 +55,12 @@ def main() -> None:
     except ClientError as e:
         err = e.response["Error"]
         print(f"[2] GetOAuthToken 失敗: {err['Code']} - {err['Message']}")
-        if err["Code"] == "AccessDeniedException":
+        if "credentialbroker:GetOAuthToken" in err["Message"]:
             print("    -> このロールには credentialbroker:GetOAuthToken の許可が無い")
+        elif "secretsmanager:GetSecretValue" in err["Message"]:
+            print("    -> Broker が読む client secret への GetSecretValue 許可が要る")
+        elif "External IdP" in err["Message"]:
+            print("    -> 外部 IdP（Cognito）側がトークン要求を拒否した")
         return
     token = res["accessToken"]
     claims = jwt_claims(token)
