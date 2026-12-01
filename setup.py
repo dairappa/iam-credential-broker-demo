@@ -47,6 +47,7 @@ def main():
         UserPoolId=pool_id,
         ClientName="broker-m2m-client",
         GenerateSecret=True,
+        AllowedOAuthFlowsUserPoolClient=True,
         AllowedOAuthFlows=["client_credentials"],
         AllowedOAuthScopes=[SCOPE],
         SupportedIdentityProviders=["COGNITO"],
