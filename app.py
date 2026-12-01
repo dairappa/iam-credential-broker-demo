@@ -49,13 +49,14 @@ def main() -> None:
     try:
         res = broker.get_o_auth_token(
             credentialProviderArn=state["provider_arn"],
-            grantType="client_credentials",
+            grantType="CLIENT_CREDENTIALS",
             scopes=[state["scope"]],
         )
     except ClientError as e:
         err = e.response["Error"]
         print(f"[2] GetOAuthToken 失敗: {err['Code']} - {err['Message']}")
-        print("    -> このロールには credentialbroker:GetOAuthToken の許可が無い")
+        if err["Code"] == "AccessDeniedException":
+            print("    -> このロールには credentialbroker:GetOAuthToken の許可が無い")
         return
     token = res["accessToken"]
     claims = jwt_claims(token)
